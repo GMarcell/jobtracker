@@ -1,0 +1,157 @@
+generator client {
+    provider = "prisma-client-js"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+enum ApplicationStatus {
+    SAVED
+    APPLIED
+    PHONE_SCREEN
+    TECHNICAL
+    ONSITE_INTERVIEW
+    BEHAVIORAL
+    OFFER_NEGOTIATION
+    OFFER_RECEIVED
+    ACCEPTED
+    REJECTED
+    WITHDRAWN
+    GHOSTED
+}
+
+enum InterviewType {
+    PHONE
+    VIDEO
+    ONSITE
+    TECHNICAL
+    BEHAVIORAL
+    PANEL
+    CASE_STUDY
+    CODING
+    TAKE_HOME
+    OTHER
+}
+
+enum FollowUpType {
+    EMAIL
+    PHONE_CALL
+    LINKEDIN_MESSAGE
+    REFERRAL
+    THANK_YOU
+    CHECK_IN
+    OTHER
+}
+
+model User {
+    id        String   @id @default(cuid())
+    email     String   @unique
+    name      String?
+    password  String
+    createdAt DateTime @default(now())
+
+    applications     JobApplication[]
+    interviews       Interview[]
+    followUps        FollowUp[]
+    resumes          Resume[]
+    resumeVersions   ResumeVersion[]
+}
+
+model Resume {
+    id        String   @id @default(cuid())
+    userId    String
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    name      String   @default("My Resume")
+    content   String   // Markdown or structured text of the CV
+    skills    String[] // Key skills extracted from CV
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+
+    versions      ResumeVersion[]
+    applications  JobApplication[]
+}
+
+model ResumeVersion {
+    id        String   @id @default(cuid())
+    resumeId  String
+    resume    Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+    userId    String
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    name      String   // e.g., "Tailored for Google - SDE"
+    content   String   // The tailored version of the CV
+    jobTitle  String?
+    company   String?
+    prompt    String?  // The AI prompt used to generate this version
+    createdAt DateTime @default(now())
+
+    @@index([resumeId])
+    @@index([userId])
+}
+
+model JobApplication {
+    id             String              @id @default(cuid())
+    userId         String
+    user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+    company        String
+    role           String
+    location       String?
+    url            String?
+    salaryRange    String?
+    status         ApplicationStatus   @default(SAVED)
+    jobDescription String?             // Full job description text
+    requirements   String[]            // Key requirements extracted from JD
+    notes          String?
+    appliedDate    DateTime?
+    source         String?             // e.g., LinkedIn, Indeed, Referral, Company site
+    createdAt      DateTime            @default(now())
+    updatedAt      DateTime            @updatedAt
+
+    interviews Interview[]
+    followUps  FollowUp[]
+    resumeId   String?
+    resume     Resume?   @relation(fields: [resumeId], references: [id])
+
+    @@index([userId, status])
+    @@index([userId, company])
+    @@index([userId, appliedDate])
+}
+
+model Interview {
+    id              String         @id @default(cuid())
+    applicationId   String
+    application     JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+    userId          String
+    user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+    round           Int            @default(1)
+    type            InterviewType  @default(VIDEO)
+    scheduledDate   DateTime
+    durationMinutes Int?
+    location        String?        // URL for video call, or physical address
+    contactPerson   String?        // Name of interviewer
+    notes           String?
+    feedback        String?
+    followUpNeeded  Boolean        @default(true)
+    completed       Boolean        @default(false)
+    createdAt       DateTime       @default(now())
+
+    @@index([applicationId])
+    @@index([userId])
+}
+
+model FollowUp {
+    id            String         @id @default(cuid())
+    applicationId String
+    application   JobApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+    userId        String
+    user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+    type          FollowUpType   @default(EMAIL)
+    date          DateTime
+    notes         String?
+    completed     Boolean        @default(false)
+    createdAt     DateTime       @default(now())
+
+    @@index([applicationId])
+    @@index([userId, date])
+}
