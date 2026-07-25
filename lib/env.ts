@@ -6,16 +6,20 @@
 const requiredVars = [
   "DATABASE_URL",
   "AUTH_SECRET",
+  "NEXTAUTH_URL",
 ] as const;
 
 const optionalVars = [
   "GROQ_API_KEY",
+  "CORS_ORIGINS",
 ] as const;
 
 type EnvConfig = {
   databaseUrl: string;
   authSecret: string;
+  nextauthUrl: string;
   groqApiKey: string | undefined;
+  corsOrigins: string;
   nodeEnv: "development" | "production" | "test";
   isProduction: boolean;
   isDevelopment: boolean;
@@ -58,7 +62,9 @@ function validateEnv(): EnvConfig {
   return {
     databaseUrl: process.env.DATABASE_URL || "",
     authSecret: process.env.AUTH_SECRET || "",
+    nextauthUrl: process.env.NEXTAUTH_URL || "",
     groqApiKey: process.env.GROQ_API_KEY,
+    corsOrigins: process.env.CORS_ORIGINS || "",
     nodeEnv,
     isProduction,
     isDevelopment,

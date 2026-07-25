@@ -9,7 +9,11 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    include: ["lib/__tests__/**/*.test.ts", "tests/integration/**/*.test.ts", "tests/components/**/*.test.tsx"],
+    // Integration and unit tests use Node environment.
+    // Component tests use jsdom via @vitest-environment directive in each test file.
     environment: "node",
-    include: ["lib/__tests__/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    setupFiles: ["tests/components/setup.tsx"],
+    css: true,
   },
 });

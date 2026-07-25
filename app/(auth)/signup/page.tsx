@@ -24,8 +24,8 @@ export default function SignupPage() {
     const email = form.get("email") as string;
     const password = form.get("password") as string;
 
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters");
+    if (password.length < 8) {
+      toast.error("Password must be at least 8 characters");
       setLoading(false);
       return;
     }
@@ -93,7 +93,7 @@ export default function SignupPage() {
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
-                    placeholder="Min. 6 characters"
+                    placeholder="Min. 8 characters"
                     required
                     autoComplete="new-password"
                   />
