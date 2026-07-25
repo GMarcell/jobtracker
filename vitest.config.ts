@@ -14,6 +14,5 @@ export default defineConfig({
     // Component tests use jsdom via @vitest-environment directive in each test file.
     environment: "node",
     setupFiles: ["tests/components/setup.tsx"],
-    css: true,
   },
 });

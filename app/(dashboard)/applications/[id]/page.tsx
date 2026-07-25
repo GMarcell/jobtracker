@@ -14,27 +14,30 @@ export default async function ApplicationDetailPage({
   const user = await getCurrentUser();
   const { id } = await params;
 
-  const application = await prisma.jobApplication.findUnique({
-    where: { id },
-    include: {
-      interviews: { orderBy: { scheduledDate: "asc" } },
-      followUps: { orderBy: { date: "desc" } },
-      resume: true,
-    },
-  });
+  // Fetch application, resumes, and (optionally) tailored versions in parallel
+  const [applicationResult, resumes] = await Promise.all([
+    prisma.jobApplication.findUnique({
+      where: { id },
+      include: {
+        interviews: { orderBy: { scheduledDate: "asc" } },
+        followUps: { orderBy: { date: "desc" } },
+        resume: true,
+      },
+    }),
+    prisma.resume.findMany({
+      where: { userId: user.id },
+      orderBy: { updatedAt: "desc" },
+    }),
+  ]);
 
-  if (!application || application.userId !== user.id) {
+  if (!applicationResult || applicationResult.userId !== user.id) {
     notFound();
   }
 
-  const resumes = await prisma.resume.findMany({
-    where: { userId: user.id },
-    orderBy: { updatedAt: "desc" },
-  });
-
-  const tailoredVersions = application.resume
+  // Fetch tailored versions in parallel (can't use earlier Promise.all because we need applicationResult.resume)
+  const tailoredVersions = applicationResult.resume
     ? await prisma.resumeVersion.findMany({
-        where: { resumeId: application.resume.id },
+        where: { resumeId: applicationResult.resume.id },
         orderBy: { createdAt: "desc" },
       })
     : [];
@@ -50,7 +53,7 @@ export default async function ApplicationDetailPage({
       </div>
 
       <ApplicationDetail
-        application={application}
+        application={applicationResult}
         resumes={resumes}
         tailoredVersions={tailoredVersions}
       />

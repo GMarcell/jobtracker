@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
+import dynamic from "next/dynamic";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { statusColor, statusLabel, formatDate } from "@/lib/utils";
@@ -16,7 +17,27 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { DashboardCharts } from "@/components/dashboard-charts";
+
+// Lazy-load recharts (heavy dependency) to reduce initial bundle size
+const DashboardCharts = dynamic(
+  () => import("@/components/dashboard-charts").then((m) => m.DashboardCharts),
+  {
+    loading: () => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        {Array.from({ length: 2 }).map((_, i) => (
+          <Card key={i}>
+            <CardHeader>
+              <div className="h-4 w-28 bg-muted rounded animate-pulse" />
+            </CardHeader>
+            <CardContent>
+              <div className="h-48 bg-muted rounded animate-pulse" />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    ),
+  }
+);
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
@@ -40,52 +61,69 @@ export default async function DashboardPage() {
     },
   });
 
-  const stats = {
-    total: applications.length,
-    applied: applications.filter((a) => a.status !== "SAVED").length,
-    interviewing: applications.filter(
-      (a) =>
-        a.status === "PHONE_SCREEN" ||
-        a.status === "TECHNICAL" ||
-        a.status === "ONSITE_INTERVIEW" ||
-        a.status === "BEHAVIORAL"
-    ).length,
-    offers: applications.filter(
-      (a) =>
-        a.status === "OFFER_RECEIVED" ||
-        a.status === "OFFER_NEGOTIATION" ||
-        a.status === "ACCEPTED"
-    ).length,
-    rejected: applications.filter(
-      (a) => a.status === "REJECTED" || a.status === "GHOSTED"
-    ).length,
-    pendingFollowups: applications.reduce(
-      (sum, a) => sum + a.followUps.filter((f) => !f.completed).length,
-      0
-    ),
-    upcomingInterviews: applications.filter(
-      (a) =>
-        a.interviews.length > 0 &&
-        !a.interviews[0].completed &&
-        new Date(a.interviews[0].scheduledDate) > new Date()
-    ).length,
+  // Compute all stats in a single pass to avoid multiple array iterations
+  const now = new Date();
+  let stats = {
+    total: 0,
+    applied: 0,
+    interviewing: 0,
+    offers: 0,
+    rejected: 0,
+    pendingFollowups: 0,
   };
 
-  const upcomingInterviews = applications
-    .filter(
-      (a) =>
-        a.interviews.length > 0 &&
-        !a.interviews[0].completed &&
-        new Date(a.interviews[0].scheduledDate) > new Date()
-    )
-    .sort(
-      (a, b) =>
-        new Date(a.interviews[0].scheduledDate).getTime() -
-        new Date(b.interviews[0].scheduledDate).getTime()
-    )
-    .slice(0, 5);
+  const upcomingInterviews: typeof applications = [];
+
+  for (const app of applications) {
+    stats.total++;
+
+    if (app.status !== "SAVED") stats.applied++;
+
+    if (
+      app.status === "PHONE_SCREEN" ||
+      app.status === "TECHNICAL" ||
+      app.status === "ONSITE_INTERVIEW" ||
+      app.status === "BEHAVIORAL"
+    ) {
+      stats.interviewing++;
+    }
+
+    if (
+      app.status === "OFFER_RECEIVED" ||
+      app.status === "OFFER_NEGOTIATION" ||
+      app.status === "ACCEPTED"
+    ) {
+      stats.offers++;
+    }
+
+    if (app.status === "REJECTED" || app.status === "GHOSTED") {
+      stats.rejected++;
+    }
+
+    for (const f of app.followUps) {
+      if (!f.completed) stats.pendingFollowups++;
+    }
+
+    // Collect upcoming interviews
+    if (
+      app.interviews.length > 0 &&
+      !app.interviews[0].completed &&
+      new Date(app.interviews[0].scheduledDate) > now
+    ) {
+      upcomingInterviews.push(app);
+    }
+  }
+
+  // Sort and limit upcoming interviews
+  upcomingInterviews.sort(
+    (a, b) =>
+      new Date(a.interviews[0].scheduledDate).getTime() -
+      new Date(b.interviews[0].scheduledDate).getTime()
+  );
+  const upcomingInterviewsLimited = upcomingInterviews.slice(0, 5);
 
   const recentApps = applications.slice(0, 5);
+
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -172,13 +210,13 @@ export default async function DashboardPage() {
             <CardTitle>Upcoming Interviews</CardTitle>
           </CardHeader>
           <CardContent>
-            {upcomingInterviews.length === 0 ? (
+            {upcomingInterviewsLimited.length === 0 ? (
               <p className="text-sm text-muted-foreground py-4 text-center">
                 No upcoming interviews
               </p>
             ) : (
               <div className="space-y-3">
-                {upcomingInterviews.map((app) => (
+                {upcomingInterviewsLimited.map((app) => (
                   <Link
                     key={app.id}
                     href={`/applications/${app.id}`}

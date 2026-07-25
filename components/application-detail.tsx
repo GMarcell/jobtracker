@@ -339,6 +339,7 @@ export function ApplicationDetail({
             variant="destructive"
             size="sm"
             onClick={() => setDeleteOpen(!deleteOpen)}
+            aria-label="Delete application"
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -368,12 +369,38 @@ export function ApplicationDetail({
 
       {/* Status quick update - scrollable on mobile */}
       <div className="relative">
-        <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
+        <div
+          className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin"
+          role="radiogroup"
+          aria-label="Update application status"
+        >
           {STATUS_OPTIONS.map((opt) => (
             <button
               key={opt.value}
+              role="radio"
+              aria-checked={application.status === opt.value}
+              aria-label={application.status === opt.value ? `Current status: ${opt.label}` : `Change status to ${opt.label}`}
               onClick={() => updateStatus(opt.value)}
-              className={`shrink-0 text-xs px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
+              onKeyDown={(e) => {
+                const buttons = e.currentTarget
+                  .closest('[role="radiogroup"]')
+                  ?.querySelectorAll('[role="radio"]');
+                if (!buttons) return;
+                const currentIndex = Array.from(buttons).indexOf(e.currentTarget);
+                let nextIndex: number | null = null;
+                if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                  e.preventDefault();
+                  nextIndex = (currentIndex + 1) % buttons.length;
+                } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                  e.preventDefault();
+                  nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+                }
+                if (nextIndex !== null) {
+                  (buttons[nextIndex] as HTMLElement).click();
+                  (buttons[nextIndex] as HTMLElement).focus();
+                }
+              }}
+              className={`shrink-0 text-xs px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                 application.status === opt.value
                   ? "bg-primary text-primary-foreground"
                   : "bg-muted text-muted-foreground hover:text-foreground"
@@ -593,6 +620,7 @@ export function ApplicationDetail({
                             variant="ghost"
                             size="xs"
                             onClick={() => completeInterview(interview.id, !interview.completed)}
+                            aria-label={interview.completed ? "Mark interview as incomplete" : "Mark interview as completed"}
                           >
                             {interview.completed ? <XCircle className="size-3.5" /> : <CheckCircle2 className="size-3.5" />}
                           </Button>
@@ -725,7 +753,8 @@ export function ApplicationDetail({
                           </div>
                           <button
                             onClick={() => completeFollowUp(followUp.id, !followUp.completed)}
-                            className={`text-xs px-2 py-1 rounded-md transition-colors ${
+                            aria-label={followUp.completed ? "Mark follow-up as incomplete" : "Mark follow-up as completed"}
+                            className={`text-xs px-2 py-1 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                               followUp.completed
                                 ? "bg-muted text-muted-foreground"
                                 : "bg-primary/10 text-primary hover:bg-primary/20"

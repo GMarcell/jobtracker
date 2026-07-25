@@ -11,9 +11,19 @@ export default async function ApplicationsPage({
   searchParams: Promise<{ status?: string; search?: string }>;
 }) {
   const user = await getCurrentUser();
-  const params = await searchParams;    const where: Record<string, unknown> = { userId: user.id };
+  const params = await searchParams;
+
+  // Build the Prisma where clause — filter at the DB level
+  const where: Record<string, unknown> = { userId: user.id };
   if (params.status && params.status !== "ALL") {
     where.status = params.status as any;
+  }
+  if (params.search) {
+    where.OR = [
+      { company: { contains: params.search, mode: "insensitive" } },
+      { role: { contains: params.search, mode: "insensitive" } },
+      { location: { contains: params.search, mode: "insensitive" } },
+    ];
   }
 
   const applications = await prisma.jobApplication.findMany({
@@ -28,14 +38,7 @@ export default async function ApplicationsPage({
     },
   });
 
-  const filtered = params.search
-    ? applications.filter(
-        (a) =>
-          a.company.toLowerCase().includes(params.search!.toLowerCase()) ||
-          a.role.toLowerCase().includes(params.search!.toLowerCase()) ||
-          a.location?.toLowerCase().includes(params.search!.toLowerCase())
-      )
-    : applications;
+  const filtered = applications;
 
   return (
     <div className="space-y-6">

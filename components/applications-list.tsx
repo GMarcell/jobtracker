@@ -142,12 +142,39 @@ export function ApplicationsList({
           />
         </div>
         <div className="relative">
-          <div className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
+          <div
+            className="flex gap-1 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin"
+            role="radiogroup"
+            aria-label="Filter by application status"
+          >
             {STATUS_FILTERS.map((status) => (
               <button
                 key={status}
+                role="radio"
+                aria-checked={currentStatus === status}
+                aria-label={status === "ALL" ? "Show all statuses" : `Filter: ${statusLabel(status)}`}
                 onClick={() => setFilter(status)}
-                className={`shrink-0 text-xs px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
+                onKeyDown={(e) => {
+                  // Arrow key navigation within the radiogroup
+                  const buttons = e.currentTarget
+                    .closest('[role="radiogroup"]')
+                    ?.querySelectorAll('[role="radio"]');
+                  if (!buttons) return;
+                  const currentIndex = Array.from(buttons).indexOf(e.currentTarget);
+                  let nextIndex: number | null = null;
+                  if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    nextIndex = (currentIndex + 1) % buttons.length;
+                  } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    nextIndex = (currentIndex - 1 + buttons.length) % buttons.length;
+                  }
+                  if (nextIndex !== null) {
+                    (buttons[nextIndex] as HTMLElement).click();
+                    (buttons[nextIndex] as HTMLElement).focus();
+                  }
+                }}
+                className={`shrink-0 text-xs px-2.5 py-1.5 rounded-lg transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
                   currentStatus === status
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground hover:text-foreground"

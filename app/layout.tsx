@@ -43,6 +43,13 @@ export default function RootLayout({
       <head></head>
       <body className="min-h-full flex flex-col">
         <Providers>
+          {/* Skip-to-content link for keyboard users */}
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-lg focus:text-sm focus:font-medium focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            Skip to content
+          </a>
           {children}
           <Toaster position="top-right" richColors />
         </Providers>

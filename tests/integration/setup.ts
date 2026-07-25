@@ -15,6 +15,7 @@ type MockPrismaClient = {
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    count: ReturnType<typeof vi.fn>;
   };
   interview: {
     findFirst: ReturnType<typeof vi.fn>;
@@ -41,7 +42,7 @@ type MockPrismaClient = {
 
 const mockPrisma: MockPrismaClient = {
   user: { findUnique: vi.fn(), create: vi.fn() },
-  jobApplication: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
+  jobApplication: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn(), count: vi.fn() },
   interview: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   followUp: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   resume: { findMany: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },

@@ -88,39 +88,46 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const search = searchParams.get("search");
+    const limit = Math.min(Number(searchParams.get("limit")) || 100, 500);
+    const offset = Math.max(Number(searchParams.get("offset")) || 0, 0);
 
+    // Build the Prisma where clause — filter at the DB level, not in memory
     const where: Record<string, unknown> = { userId: user.id };
     if (status) where.status = status;
 
-    let applications = await prisma.jobApplication.findMany({
-      where,
-      orderBy: { updatedAt: "desc" },
-      include: {
-        _count: { select: { interviews: true, followUps: true } },
-        interviews: {
-          orderBy: { scheduledDate: "desc" },
-          take: 1,
-        },
-      },
-    });
-
     if (search) {
-      const lower = search.toLowerCase();
-      applications = applications.filter(
-        (a) =>
-          a.company.toLowerCase().includes(lower) ||
-          a.role.toLowerCase().includes(lower) ||
-          a.location?.toLowerCase().includes(lower)
-      );
+      where.OR = [
+        { company: { contains: search, mode: "insensitive" } },
+        { role: { contains: search, mode: "insensitive" } },
+        { location: { contains: search, mode: "insensitive" } },
+      ];
     }
+
+    const [applications, total] = await Promise.all([
+      prisma.jobApplication.findMany({
+        where,
+        orderBy: { updatedAt: "desc" },
+        take: limit,
+        skip: offset,
+        include: {
+          _count: { select: { interviews: true, followUps: true } },
+          interviews: {
+            orderBy: { scheduledDate: "desc" },
+            take: 1,
+          },
+        },
+      }),
+      prisma.jobApplication.count({ where }),
+    ]);
 
     logger.info("Applications fetched", {
       userId: user.id,
       count: applications.length,
+      total,
       status: status || "all",
     });
 
-    return cachedResponse(applications, { maxAge: 30 });
+    return cachedResponse({ applications, total, limit, offset });
   } catch (error) {
     logger.error("Get applications error", {
       error: error instanceof Error ? error.message : String(error),

@@ -147,6 +147,7 @@ describe("GET /api/applications", () => {
   it("returns all applications for the current user", async () => {
     const apps = [createTestApplication(), createTestApplication({ id: "app-2", company: "Meta" })];
     mockPrisma.jobApplication.findMany.mockResolvedValue(apps);
+    mockPrisma.jobApplication.count.mockResolvedValue(2);
 
     const { GET } = await import("@/app/api/applications/route");
 
@@ -155,7 +156,8 @@ describe("GET /api/applications", () => {
     const { status, body } = await parseResponse(response);
 
     expect(status).toBe(200);
-    expect(body).toHaveLength(2);
+    expect(body.applications).toHaveLength(2);
+    expect(body.total).toBe(2);
   });
 
   it("filters by status when provided", async () => {
@@ -176,6 +178,7 @@ describe("GET /api/applications", () => {
   it("searches by company/role/location", async () => {
     const apps = [createTestApplication()];
     mockPrisma.jobApplication.findMany.mockResolvedValue(apps);
+    mockPrisma.jobApplication.count.mockResolvedValue(1);
 
     const { GET } = await import("@/app/api/applications/route");
 
@@ -183,12 +186,13 @@ describe("GET /api/applications", () => {
     const response = await GET(request);
     const { body } = await parseResponse(response);
 
-    expect(body).toHaveLength(1);
-    expect(body[0].company).toBe("Google");
+    expect(body.applications).toHaveLength(1);
+    expect(body.applications[0].company).toBe("Google");
   });
 
   it("returns empty array when search matches nothing", async () => {
     mockPrisma.jobApplication.findMany.mockResolvedValue([]);
+    mockPrisma.jobApplication.count.mockResolvedValue(0);
 
     const { GET } = await import("@/app/api/applications/route");
 
@@ -196,7 +200,7 @@ describe("GET /api/applications", () => {
     const response = await GET(request);
     const { body } = await parseResponse(response);
 
-    expect(body).toHaveLength(0);
+    expect(body.applications).toHaveLength(0);
   });
 });
 
